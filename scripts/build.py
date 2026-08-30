@@ -157,17 +157,28 @@ def primary_link(row: dict) -> str:
     return (row.get("repo_url") or row.get("home_url") or row.get("paper_url") or "").strip()
 
 
+def human_stars(n: str) -> str:
+    try:
+        v = int(n)
+    except (TypeError, ValueError):
+        return ""
+    return f"{v/1000:.1f}k".replace(".0k", "k") if v >= 1000 else str(v)
+
+
 def render_entry(row: dict) -> str:
-    """One README bullet in the standard awesome-list shape:
+    """One README bullet:
 
-        - [Name](link) - Description. (paper, site) `status`
-
-    Licence, stars and year are deliberately left out here to keep entries to
-    one scannable line; the full taxonomy columns are in docs/*.md.
+        - **[Name](link)** `status` - Description.
+          <br><sub>[paper] · [site] · licence · stars · year</sub>
     """
     link = primary_link(row)
     name = row["name"]
-    head = f"[{name}]({md_url(link)})" if link else name
+    head = f"**[{name}]({md_url(link)})**" if link else f"**{name}**"
+
+    if row.get("status") == "archived":
+        head += " `archived`"
+    elif row.get("status") == "unmaintained":
+        head += " `unmaintained`"
 
     desc = (row.get("description") or "").strip().rstrip(".")
 
@@ -179,13 +190,20 @@ def render_entry(row: dict) -> str:
     if row.get("repo_url") and row["repo_url"] != link:
         extras.append(f"[code]({md_url(row['repo_url'])})")
 
+    meta = []
+    if row.get("license"):
+        meta.append(row["license"])
+    s = human_stars(row.get("stars", ""))
+    if s:
+        meta.append(f"{s} stars")
+    if row.get("year"):
+        meta.append(row["year"])
+
+    tail = extras + meta
+
     line = f"- {head} - {desc}."
-    if extras:
-        line += f" ({', '.join(extras)})"
-    if row.get("status") == "archived":
-        line += " `archived`"
-    elif row.get("status") == "unmaintained":
-        line += " `unmaintained`"
+    if tail:
+        line += f"  <br><sub>{' · '.join(tail)}</sub>"
     return line
 
 
