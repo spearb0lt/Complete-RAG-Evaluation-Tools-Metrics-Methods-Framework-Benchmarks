@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-audit.py -- catch entries whose links resolve but point at the wrong thing.
+audit.py: catch entries whose links resolve but point at the wrong thing.
 
 A 200 response only proves a URL exists, not that it is the right URL. This
 audit compares each entry against the metadata the live source returned:
 
-  1. arXiv title vs entry name  -- a valid-but-wrong paper ID is the single
+  1. arXiv title vs entry name: a valid-but-wrong paper ID is the single
      easiest hallucination to miss, because the link works perfectly.
   2. GitHub repo name vs entry name.
   3. Structural checks: duplicate ids, entries with no link at all, unknown

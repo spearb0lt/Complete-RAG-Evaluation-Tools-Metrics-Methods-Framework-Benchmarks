@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build.py -- regenerate README.md and docs/*.md from data/entries.csv.
+build.py: regenerate README.md and docs/*.md from data/entries.csv.
 
 The CSV is the single source of truth. Never hand-edit the generated files:
 edit a row and re-run this. Entries whose links failed verification are
@@ -43,9 +43,9 @@ SECTION_FILES = {
 
 SECTION_BLURBS = {
     "Benchmarks & Datasets":
-        "Testbeds you run a system against. Grouped by what they actually stress "
-        "-- retrieval, faithfulness, long context, robustness, security -- because "
-        "picking a benchmark that does not target your failure mode wastes the run.",
+        "Testbeds you run a system against, grouped by what they actually stress: "
+        "retrieval, faithfulness, long context, robustness, security. Picking a "
+        "benchmark that does not target your failure mode wastes the run.",
     "Frameworks & Libraries":
         "Code you import to compute scores. RAG-native libraries define RAG metrics "
         "directly; general harnesses are broader but need wiring for RAG.",
@@ -54,7 +54,7 @@ SECTION_BLURBS = {
         "evaluation. This is where offline evaluation becomes production monitoring.",
     "Metrics":
         "The units of measurement. A metric is only meaningful with its reference "
-        "dependence attached -- whether it needs gold answers, only the retrieved "
+        "dependence attached: whether it needs gold answers, only the retrieved "
         "context, or a judge model.",
     "Methodologies & Protocols":
         "How to run an evaluation rather than what to run. Protocols, experiment "
@@ -72,14 +72,6 @@ SECTION_BLURBS = {
     "Learning Resources":
         "Documentation, curated lists and applied research worth reading end to end.",
 }
-
-
-def human_stars(n: str) -> str:
-    try:
-        v = int(n)
-    except (TypeError, ValueError):
-        return ""
-    return f"{v/1000:.1f}k".replace(".0k", "k") if v >= 1000 else str(v)
 
 
 def load_rows() -> list[dict]:
@@ -166,15 +158,16 @@ def primary_link(row: dict) -> str:
 
 
 def render_entry(row: dict) -> str:
-    """One README bullet."""
+    """One README bullet in the standard awesome-list shape:
+
+        - [Name](link) - Description. (paper, site) `status`
+
+    Licence, stars and year are deliberately left out here to keep entries to
+    one scannable line; the full taxonomy columns are in docs/*.md.
+    """
     link = primary_link(row)
     name = row["name"]
-    head = f"**[{name}]({md_url(link)})**" if link else f"**{name}**"
-
-    if row.get("status") == "archived":
-        head += " `ARCHIVED`"
-    elif row.get("status") == "unmaintained":
-        head += " `UNMAINTAINED`"
+    head = f"[{name}]({md_url(link)})" if link else name
 
     desc = (row.get("description") or "").strip().rstrip(".")
 
@@ -186,24 +179,13 @@ def render_entry(row: dict) -> str:
     if row.get("repo_url") and row["repo_url"] != link:
         extras.append(f"[code]({md_url(row['repo_url'])})")
 
-    meta = []
-    if row.get("license"):
-        meta.append(row["license"])
-    s = human_stars(row.get("stars", ""))
-    if s:
-        meta.append(f"{s} stars")
-    if row.get("year"):
-        meta.append(row["year"])
-
-    tail = []
+    line = f"- {head} - {desc}."
     if extras:
-        tail.append(" · ".join(extras))
-    if meta:
-        tail.append(" · ".join(meta))
-
-    line = f"- {head} — {desc}."
-    if tail:
-        line += f"  <br><sub>{' — '.join(tail)}</sub>"
+        line += f" ({', '.join(extras)})"
+    if row.get("status") == "archived":
+        line += " `archived`"
+    elif row.get("status") == "unmaintained":
+        line += " `unmaintained`"
     return line
 
 
@@ -249,20 +231,24 @@ def build_readme(rows: list[dict], grouped: OrderedDict, stats: dict) -> str:
 
     A("# Awesome RAG Evaluation")
     A("")
-    A("> An exhaustive, **link-verified** catalogue of everything used to evaluate "
-      "Retrieval-Augmented Generation: benchmarks, datasets, frameworks, platforms, "
-      "metrics, methodologies, judge models, leaderboards and papers.")
+    A(f"[![Awesome](https://awesome.re/badge.svg)](https://awesome.re) "
+      f"![Entries](https://img.shields.io/badge/entries-{stats['total']}-blue) "
+      f"![Links](https://img.shields.io/badge/links-verified-brightgreen) "
+      f"[![License: CC0-1.0](https://img.shields.io/badge/license-CC0--1.0-lightgrey.svg)](LICENSE)")
     A("")
-    A(f"**{stats['total']} entries** across {len(grouped)} sections · "
-      f"{stats['with_links']} carry at least one live link · "
-      f"last verified **{today}**")
+    A("> A curated, link-verified list of benchmarks, datasets, frameworks, platforms, "
+      "metrics, methodologies, judge models, leaderboards and papers for evaluating "
+      "Retrieval-Augmented Generation (RAG) systems.")
     A("")
-    A("Every URL here was checked against a live source (GitHub API, arXiv, HTTP) by "
-      "[`scripts/verify.py`](scripts/verify.py). Nothing is written from memory: repo "
-      "metadata, licences and maintenance status come from the API response, and "
-      "entries whose links fail verification are held back rather than published. "
-      "Projects flagged `ARCHIVED` or `UNMAINTAINED` are labelled from their real "
-      "last-commit date, not guessed.")
+    A(f"**{stats['total']} entries** across {len(grouped)} sections. "
+      f"{stats['with_links']} carry at least one live link. Last verified **{today}**.")
+    A("")
+    A("Every URL is checked against a live source (GitHub API, arXiv, HTTP) by "
+      "[`scripts/verify.py`](scripts/verify.py). Nothing is written from memory: "
+      "repository metadata, licences and maintenance status come from the API "
+      "response, and entries whose links fail verification are held back rather "
+      "than published. Projects tagged `archived` or `unmaintained` are labelled "
+      "from their real last-commit date, not guessed.")
     A("")
 
     # --- Contents ---
@@ -304,14 +290,18 @@ def build_readme(rows: list[dict], grouped: OrderedDict, stats: dict) -> str:
     # --- Legend ---
     A("## Legend")
     A("")
-    A("- **Reference dependence** — `reference-free` needs no gold answers (usable in "
-      "production), `reference-based` needs labels, `judge-based` needs a scoring model.")
-    A("- **Pipeline layer** — `retrieval`, `generation`, `end-to-end`, `indexing`, "
-      "`monitoring`, `data`.")
-    A("- `ARCHIVED` / `UNMAINTAINED` — derived from the repository's real last-push "
-      "date, not from reputation.")
-    A("- Full taxonomy columns for every entry live in "
-      "[`data/entries.csv`](data/entries.csv) and the per-section tables in [`docs/`](docs/).")
+    A("| Field | Meaning |")
+    A("|---|---|")
+    A("| Reference dependence | `reference-free`: no gold answers needed, safe in "
+      "production. `reference-based`: needs labelled data. `judge-based`: needs a "
+      "scoring model. |")
+    A("| Pipeline layer | `retrieval`, `generation`, `end-to-end`, `indexing`, "
+      "`monitoring`, `data` |")
+    A("| `archived` / `unmaintained` | Derived from the repository's real last-push "
+      "date, not from reputation |")
+    A("")
+    A("Full taxonomy columns for every entry: [`data/entries.csv`](data/entries.csv), "
+      "or the per-section tables in [`docs/`](docs/).")
     A("")
     # --- Body ---
     for sec, cats in grouped.items():
@@ -359,8 +349,9 @@ def build_readme(rows: list[dict], grouped: OrderedDict, stats: dict) -> str:
     A("python scripts/build.py                # regenerate README.md and docs/")
     A("```")
     A("")
-    A("Do not edit `README.md` or `docs/*.md` by hand — they are generated and your "
-      "changes will be overwritten. See [CONTRIBUTING.md](CONTRIBUTING.md).")
+    A("Do not edit `README.md` or `docs/*.md` by hand: they are generated, and any "
+      "changes will be overwritten on the next build. See "
+      "[CONTRIBUTING.md](CONTRIBUTING.md) for the full guide.")
     A("")
     A("## Licence")
     A("")
@@ -383,7 +374,7 @@ def build_doc(sec: str, cats: OrderedDict) -> str:
     L = [f"# {sec}", ""]
     if SECTION_BLURBS.get(sec):
         L += [f"*{SECTION_BLURBS[sec]}*", ""]
-    L += ["Generated from [`../data/entries.csv`](../data/entries.csv) — do not edit by hand.", ""]
+    L += ["Generated from [`../data/entries.csv`](../data/entries.csv). Do not edit by hand.", ""]
     for cat, items in cats.items():
         L += [f"## {cat}", ""]
         L.append("| " + " | ".join(h for _, h in DOC_COLS) + " | Links |")
@@ -395,7 +386,7 @@ def build_doc(sec: str, cats: OrderedDict) -> str:
                 if key == "name":
                     link = primary_link(r)
                     v = f"[{v}]({md_url(link)})" if link else v
-                cells.append(v or "—")
+                cells.append(v or "-")
             links = []
             if r.get("repo_url"):
                 links.append(f"[code]({md_url(r['repo_url'])})")
@@ -403,14 +394,14 @@ def build_doc(sec: str, cats: OrderedDict) -> str:
                 links.append(f"[paper]({md_url(r['paper_url'])})")
             if r.get("home_url"):
                 links.append(f"[site]({md_url(r['home_url'])})")
-            cells.append(" · ".join(links) or "—")
+            cells.append(" · ".join(links) or "-")
             L.append("| " + " | ".join(cells) + " |")
         L.append("")
         notes = [r for r in items if (r.get("notes") or "").strip()]
         if notes:
             L += ["<details><summary>Verification notes</summary>", ""]
             for r in notes:
-                L.append(f"- **{r['name']}** — {r['notes']}")
+                L.append(f"- **{r['name']}**: {r['notes']}")
             L += ["", "</details>", ""]
     return "\n".join(L)
 

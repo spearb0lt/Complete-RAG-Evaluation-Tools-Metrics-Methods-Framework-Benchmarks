@@ -1,7 +1,7 @@
 # Contributing
 
 This list is generated from a single data file. `README.md` and everything in
-`docs/` are build artefacts — **edits to them are overwritten on the next build**.
+`docs/` are build artefacts: **edits to them are overwritten on the next build**.
 
 ## The one rule
 
@@ -11,7 +11,7 @@ metadata (licence, stars, last-commit date, maintenance status) is read from the
 API response rather than typed in by hand.
 
 If a link cannot be verified, the entry is held back and the reason is recorded
-in its `notes` column. That is a feature, not a bug — a plausible-looking dead
+in its `notes` column. That is a feature, not a bug: a plausible-looking dead
 link is worse than an absent entry.
 
 ## Adding an entry
@@ -23,7 +23,7 @@ link is worse than an absent entry.
    `home_url`. Concept entries (metrics, methodologies) may legitimately carry
    no URL.
 
-   Leave `license`, `stars`, `last_activity` and `status` **empty** — they are
+   Leave `license`, `stars`, `last_activity` and `status` **empty**: they are
    filled in automatically from the API. Anything you type there will be
    overwritten.
 
@@ -44,7 +44,7 @@ link is worse than an absent entry.
 ### Read the audit output
 
 `audit.py` compares each entry's name against the **title the source actually
-returned**. Most flags are benign — a benchmark's short name often differs from
+returned**. Most flags are benign: a benchmark's short name often differs from
 its paper title (LoTTE was published as the ColBERTv2 paper). But this check is
 the only thing that catches a wrong arXiv ID, because a wrong-but-valid ID
 returns HTTP 200 and passes every link check. Several such errors were caught
@@ -57,7 +57,7 @@ mismatch before dismissing it.
 |---|---|
 | `verify.py` | Resolves every URL. GitHub → REST API (follows renames, reads licence/stars/last push/archived). arXiv → the `abs` page's `citation_*` meta tags. Hugging Face → Hub API. Everything else → plain HTTP. Results cached in `data/verification_cache.json`. |
 | `enrich.py` | Writes verified metadata back into the CSV and rewrites `repo_url` when a repo has been renamed or transferred. Derives `status` from the real last-push date. |
-| `audit.py` | Catches entries whose links resolve but are *wrong* — the arXiv title not matching the entry name, repo slug mismatches, duplicate ids, missing descriptions. |
+| `audit.py` | Catches entries whose links resolve but are *wrong*: the arXiv title not matching the entry name, repo slug mismatches, duplicate ids, missing descriptions. |
 | `build.py` | Regenerates `README.md` and `docs/*.md`. Holds back entries that failed verification. |
 | `seed_util.py` | Helper for bulk-adding rows programmatically. Only needed when importing many entries at once; single additions go straight into the CSV. |
 | `schema.py` | Canonical column order and the list of valid section names. |
@@ -73,7 +73,7 @@ python scripts/verify.py --only ragas   # one entry
 ## Style
 
 - **Description**: one sentence, no trailing full stop, saying what the thing
-  *measures or does* — not what it claims about itself. Prefer the concrete
+  *measures or does*, not what it claims about itself. Prefer the concrete
   ("word-level hallucination annotations over ~18k responses") over the
   promotional ("the leading evaluation platform").
 - **Placement**: put an entry where a reader would look for it, and use
@@ -86,4 +86,4 @@ python scripts/verify.py --only ragas   # one entry
 
 arXiv throttles aggressively; `verify.py` spaces requests ~3s apart and backs
 off on 429, so a large re-verification run takes a while. Let it finish rather
-than interrupting it — the cache is written incrementally every 25 URLs.
+than interrupting it: the cache is written incrementally every 25 URLs.

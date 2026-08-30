@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-verify.py -- resolve and verify every URL in data/entries.csv against live sources.
+verify.py: resolve and verify every URL in data/entries.csv against live sources.
 
 Nothing in this list is asserted from memory. Every entry that carries a URL is
 checked here, and the result is written to data/verification_cache.json so the

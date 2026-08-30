@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-enrich.py -- fold verified API metadata from the cache back into data/entries.csv.
+enrich.py: fold verified API metadata from the cache back into data/entries.csv.
 
 Fills license / stars / last_activity / status from the GitHub API result, and
 rewrites repo_url to the canonical URL when a repo has been renamed or
