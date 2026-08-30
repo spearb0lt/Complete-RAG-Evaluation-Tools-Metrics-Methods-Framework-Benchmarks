@@ -1,0 +1,44 @@
+name: Verify links
+
+# Link rot is the failure mode for a list this size, so re-check on a schedule
+# and open an issue when something dies rather than waiting for a user report.
+on:
+  schedule:
+    - cron: "0 6 1 * *"   # 06:00 UTC on the 1st of each month
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "data/entries.csv"
+      - "scripts/**"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Re-verify links older than 30 days
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/verify.py --stale 30
+
+      - name: Fold verified metadata back into the data file
+        run: python scripts/enrich.py
+
+      - name: Audit for wrong-but-live links
+        run: python scripts/audit.py
+
+      - name: Rebuild README and docs
+        run: python scripts/build.py
+
+
+      - name: Fail if generated files are out of date
+        run: |
+          if ! git diff --quiet -- README.md docs/; then
+            echo "::error::README.md/docs are stale. Run scripts/build.py and commit."
+            git diff --stat -- README.md docs/
+            exit 1
+          fi
